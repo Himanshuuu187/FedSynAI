@@ -1,0 +1,23 @@
+[privacy] MIA Local-only (one client, 60 epochs): {'auc': 0.5880941249999999, 'advantage': 0.18099999999999994}
+[privacy] MIA Centralized: {'auc': 0.52414, 'advantage': 0.04749999999999999}
+[privacy] MIA FedAvg (no privacy): {'auc': 0.49154187499999996, 'advantage': 0.007000000000000006}
+[privacy] MIA FedAvg + DP-SGD (eps=8): {'auc': 0.492503625, 'advantage': 0.013999999999999985}
+[privacy] MIA FedAvg + DP-SGD (eps=1): {'auc': 0.500443125, 'advantage': 0.019999999999999962}
+[privacy] gradient inversion
+[privacy] synthetic Federated VAE (no DP): fid 0.849 tstr 0.890 mia 0.497
+[privacy] synthetic Federated VAE + DP (eps=8): fid 0.862 tstr 0.876 mia 0.497
+[privacy] synthetic Local CTGAN per client (pooled): fid 0.852 tstr 0.876 mia 0.506
+stage privacy finished in 667s
+[robust] seed 0 no attack
+[robust] seed 0 2/10 label-flip
+[robust] seed 0 2/10 sign-flip x5
+stage robust finished in 105s
+[ds_credit] seed 0
+[ds_credit] seed 0 done in 103s
+[ds_credit] seed 1
+[ds_credit] seed 1 done in 39s
+[ds_diabetes] seed 0
+[ds_diabetes] seed 0 done in 64s
+[ds_diabetes] seed 1
+[ds_diabetes] seed 1 done in 31s
+stage datasets finished in 237s

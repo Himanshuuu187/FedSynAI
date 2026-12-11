@@ -1,0 +1,35 @@
+{
+  "name": "FedSynAI-Adult",
+  "version": "1.0.0",
+  "trained": "2026-11-28",
+  "task": "Predict whether annual income exceeds $50K (UCI Adult)",
+  "training": "Federated learning across 4 non-IID simulated clients (Dirichlet alpha=0.5) with server-side synthetic calibration from a federated conditional VAE; raw records never pooled.",
+  "metrics_test": {
+    "accuracy": 0.840685461580984,
+    "f1": 0.6536890170632059,
+    "auc": 0.8956187403809753,
+    "bal_acc": 0.7622158089198985
+  },
+  "n_features": 103,
+  "communication_mb": 17.3064,
+  "fairness": {
+    "gender": {
+      "sel_priv": 0.2555900114248409,
+      "tpr_priv": 0.6024481106971793,
+      "sel_unpriv": 0.1209732693625771,
+      "tpr_unpriv": 0.628099173553719,
+      "dp_gap": 0.1346167420622638,
+      "eo_gap": 0.02565106285653973
+    },
+    "race": {
+      "sel_priv": 0.21917984316750225,
+      "tpr_priv": 0.6043200785468826,
+      "sel_unpriv": 0.16903633491311215,
+      "tpr_unpriv": 0.6292682926829268,
+      "dp_gap": 0.050143508254390096,
+      "eo_gap": 0.0249482141360442
+    }
+  },
+  "intended_use": "Research/demo of privacy-preserving collaborative learning. Not for real credit or hiring decisions.",
+  "limitations": "Trained on 1994 US census data; shows demographic disparities (see fairness); no DP guarantee in this build (DP variants are evaluated in the experiment suite)."
+}

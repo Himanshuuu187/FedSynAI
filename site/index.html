@@ -1,0 +1,529 @@
+<meta charset="utf-8">
+<title>FedSynAI Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky section nav over a single long "control room" page; simulator first, evidence after. */
+:root{
+  --bg:#F3F6F9; --surface:#FFFFFF; --surface-2:#EAF0F5; --ink:#0E1A2B; --muted:#56677D; --line:#D5DEE8;
+  --accent:#0A7C77; --accent-ink:#FFFFFF; --amber:#B06C00; --danger:#C0392B; --ok:#1B8A4B;
+  --c1:#2563D6; --c2:#C9701A; --c3:#8A4FD0; --c4:#188F63; --grid:#E3E9F0;
+  --display:'Space Grotesk','Segoe UI',system-ui,sans-serif; --body:'Inter','Segoe UI',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0A121D; --surface:#111D2D; --surface-2:#182740; --ink:#E6EEF8; --muted:#92A5BC; --line:#233650;
+  --accent:#3CC6BD; --accent-ink:#06201F; --amber:#E7B04A; --danger:#F27A66; --ok:#4CC58B;
+  --c1:#6B9BFF; --c2:#F0A15A; --c3:#B993F0; --c4:#4CC58B; --grid:#1B2B42; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0A121D; --surface:#111D2D; --surface-2:#182740; --ink:#E6EEF8; --muted:#92A5BC; --line:#233650;
+  --accent:#3CC6BD; --accent-ink:#06201F; --amber:#E7B04A; --danger:#F27A66; --ok:#4CC58B;
+  --c1:#6B9BFF; --c2:#F0A15A; --c3:#B993F0; --c4:#4CC58B; --grid:#1B2B42; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.wrap{max-width:1120px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,46px);font-weight:700}
+h2{font-size:clamp(22px,3vw,29px);font-weight:600}
+h3{font-size:16px;font-weight:600}
+p{margin:0}
+.muted{color:var(--muted)} .mono{font-family:var(--mono)}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+header.top{padding-block:28px 12px;display:grid;gap:12px}
+header.top p{max-width:68ch;color:var(--muted);font-size:16px}
+nav.sec{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);
+  display:flex;gap:4px;overflow-x:auto;padding-block:8px;margin-bottom:8px;scrollbar-width:thin}
+nav.sec a{white-space:nowrap;color:var(--muted);text-decoration:none;font-weight:500;font-size:14px;padding:6px 12px;border-radius:6px}
+nav.sec a:hover,nav.sec a:focus-visible{background:var(--surface-2);color:var(--ink);outline:none}
+nav.sec button{margin-left:auto;flex:none}
+section.blk{padding-block:40px 8px;display:grid;gap:18px;scroll-margin-top:60px}
+.lede{max-width:72ch;color:var(--muted)}
+.panel{align-content:start;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+button,select,input{font:inherit;color:inherit}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:7px;padding:8px 14px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:hover{filter:brightness(1.07)} .btn:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:default}
+.toggle{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--surface)}
+.toggle input{margin-top:3px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+.toggle b{display:block;font-weight:600}.toggle span{color:var(--muted);font-size:13px;line-height:1.4}
+.toggle.on{border-color:var(--accent);background:var(--surface-2)}
+.toggle.off{opacity:.5}
+.stat{display:grid;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.stat .v{font:600 26px/1.1 var(--display);font-variant-numeric:tabular-nums}.stat .k{font-size:12px;color:var(--muted)}
+.stat .d{font:500 12px var(--mono);color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 12px/1 var(--mono);padding:6px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.chip.good{color:var(--ok);border-color:currentColor}.chip.warn{color:var(--amber);border-color:currentColor}.chip.bad{color:var(--danger);border-color:currentColor}
+svg text{fill:var(--muted);font:11px var(--mono)} svg .ink{fill:var(--ink)} svg .lbl{font-family:var(--body);font-size:12px}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.tbl th{text-align:left;font:500 11.5px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl td.num{text-align:right;font-family:var(--mono);font-size:13px;white-space:nowrap}
+.scroll{overflow-x:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;padding:6px 12px;cursor:pointer;color:var(--muted);font-weight:500}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.cap{font-size:12.5px;color:var(--muted)}
+.ok{color:var(--ok)}.bad{color:var(--danger)}
+.rec td.hit{color:var(--ok)}.rec td.miss{color:var(--danger)}
+.vec{font:12px var(--mono);word-break:break-all}
+details summary{cursor:pointer;font-weight:600}
+.kbd{font:12px var(--mono);background:var(--surface-2);padding:2px 6px;border-radius:4px}
+pre.code{margin:0;background:var(--surface-2);border-radius:8px;padding:12px 14px;overflow-x:auto;font:12.5px/1.6 var(--mono);color:var(--ink)}
+.field{display:grid;gap:4px}.field label{font-size:12.5px;color:var(--muted)}
+.field select,.field input[type=number]{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 8px;width:100%}
+.field input[type=range]{width:100%;accent-color:var(--accent)}
+.gauge{height:14px;border-radius:7px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line)}
+.gauge>div{height:100%;background:var(--accent);transition:width .25s}
+@media (prefers-reduced-motion:reduce){.gauge>div{transition:none}}
+.mermaid{display:flex;justify-content:center}
+</style>
+<div class="wrap">
+<header class="top">
+  <div class="eyebrow">BMSIT&amp;M · AIML · Mini Project BAI506</div>
+  <h1>FedSynAI</h1>
+  <p>Four organisations train one model without sharing a single record. This page replays the real experiments: switch protections on and off, watch what the server can see, attack the system, and query the trained model.</p>
+</header>
+<nav class="sec" aria-label="Sections">
+  <a href="#simulate">Simulate</a><a href="#secagg">Secure aggregation</a><a href="#attacks">Attack lab</a><a href="#results">Results</a>
+  <a href="#synthetic">Synthetic data</a><a href="#model">Try the model</a><a href="#deploy">Deployment</a><a href="#scope">Scope</a>
+  <button class="btn ghost" id="themeBtn" type="button" aria-label="Toggle theme">Theme</button>
+</nav>
+<div id="loadErr" class="panel" hidden></div>
+
+<section class="blk" id="simulate">
+  <div><div class="eyebrow">1 · Federated training</div><h2>Watch four clients learn together</h2></div>
+  <p class="lede">Each client keeps its own data. Every round the server sends the model out, clients train locally and send back an update, and the server averages them. Bars show each client's share of high-income records, which is why their updates disagree. Curves are replayed from the recorded runs (mean over seeds).</p>
+  <div class="grid2">
+    <div class="panel" style="display:grid;gap:12px">
+      <svg id="net" viewBox="0 0 640 380" role="img" aria-label="Federated network: four clients exchanging model updates with a central server"></svg>
+      <div class="chips" id="guarantees"></div>
+    </div>
+    <div style="display:grid;gap:12px;align-content:start">
+      <div class="panel" style="display:grid;gap:10px">
+        <h3>Setup</h3>
+        <label class="toggle" id="tgIid"><input type="checkbox" id="iid"><div><b>Even data split (IID)</b><span>Off = realistic skew: some clients almost never see high earners.</span></div></label>
+        <h3 style="margin-top:4px">FedSynAI layers</h3>
+        <label class="toggle" id="tgSyn"><input type="checkbox" id="syn"><div><b>Synthetic calibration</b><span>Server fine-tunes on class-balanced synthetic rows from a federated generator.</span></div></label>
+        <label class="toggle" id="tgSec"><input type="checkbox" id="sec"><div><b>Secure aggregation</b><span>Updates are masked; the server only learns their sum.</span></div></label>
+        <label class="toggle" id="tgDp"><input type="checkbox" id="dp"><div><b>Differential privacy</b><span>DP-SGD at every client; budget shown below.</span></div></label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn" id="play" type="button">Play</button><button class="btn ghost" id="reset" type="button">Reset</button>
+          <div class="seg" role="group" aria-label="Speed"><button type="button" data-sp="1" aria-pressed="false">Slow</button><button type="button" data-sp="2" aria-pressed="true">Normal</button><button type="button" data-sp="4" aria-pressed="false">Fast</button></div>
+        </div>
+      </div>
+      <div class="grid4" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div class="stat"><div class="k">Round</div><div class="v" id="sRound">0</div><div class="d" id="sRoundOf"></div></div>
+        <div class="stat"><div class="k">F1 (high earners)</div><div class="v" id="sF1">–</div><div class="d" id="sF1d"></div></div>
+        <div class="stat"><div class="k">AUC</div><div class="v" id="sAuc">–</div><div class="d" id="sAucd"></div></div>
+        <div class="stat"><div class="k">Privacy budget ε</div><div class="v" id="sEps">∞</div><div class="d" id="sEpsd"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel" style="display:grid;gap:10px">
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline"><h3>F1 per round</h3><div class="legend" id="simLegend"></div></div>
+    <svg id="simChart" viewBox="0 0 760 250" role="img" aria-label="F1 score by training round"></svg>
+  </div>
+</section>
+
+<section class="blk" id="secagg">
+  <div><div class="eyebrow">2 · What the server sees</div><h2>Secure aggregation, computed live in your browser</h2></div>
+  <p class="lede">Every pair of clients agrees on a random mask. One adds it, the other subtracts it, so the masks vanish in the sum. The server sees only noise-like numbers, yet the total is exact. This is the same arithmetic as <span class="kbd">fedsynai/secagg.py</span> (there: X25519 key agreement and 64-bit arithmetic; here: 32-bit for readability).</p>
+  <div class="panel" style="display:grid;gap:12px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="saGo" type="button">Generate new updates and masks</button><button class="btn ghost" id="saDrop" type="button">Drop client 3 after masking</button></div>
+    <div class="scroll"><table class="tbl" id="saTbl"></table></div>
+    <div id="saOut" class="cap"></div>
+  </div>
+</section>
+
+<section class="blk" id="attacks">
+  <div><div class="eyebrow">3 · Attack lab</div><h2>Why the protections are needed</h2></div>
+  <p class="lede">An honest-but-curious server can try to rebuild a client's private record from the gradient it receives. The attack below ran on the trained model with real records. Then a second attack asks whether a given record was in the training set at all.</p>
+  <div class="panel" style="display:grid;gap:10px;min-width:0"><h3>Rebuilding one private record from a gradient</h3><div class="scroll"><table class="tbl rec" id="giTbl"></table></div><div class="cap" id="giCap"></div></div>
+  <div class="grid2">
+    <div class="panel" style="display:grid;gap:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3>How much leaks</h3><div class="seg" id="giSeg" role="group" aria-label="Metric"><button type="button" data-m="cosine" aria-pressed="true">Similarity</button><button type="button" data-m="cat_recovered" aria-pressed="false">Attributes</button></div></div><svg id="giChart" viewBox="0 0 420 260" role="img" aria-label="Reconstruction quality by defence and batch size"></svg><div class="legend" id="giLegend"></div><div class="cap">Batch size is the number of records in the shared gradient; 1.0 is a perfect copy. Under secure aggregation the attacker sees the sum of four clients and is credited with picking the right row of its reconstruction, so that bar is an upper bound. With only four clients the sum still leaks, which is why secure aggregation is combined with DP noise.</div></div>
+    <div class="panel" style="display:grid;gap:10px"><h3>Membership inference (shadow-model attack)</h3><svg id="miaChart" viewBox="0 0 520 260" role="img" aria-label="Membership inference AUC per model"></svg><div class="cap">0.5 means the attacker is guessing. A model that overfits one client's data leaks more; federated training and DP-SGD bring it back near 0.5.</div></div>
+  </div>
+</section>
+
+<section class="blk" id="results">
+  <div><div class="eyebrow">4 · Evidence</div><h2>Accuracy, privacy cost, robustness, scale</h2></div>
+  <div class="grid4" id="headline"></div>
+  <div class="panel" style="display:grid;gap:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3>Experiments (mean ± std over seeds)</h3><div class="seg" id="metSeg" role="group" aria-label="Metric"><button type="button" data-m="f1" aria-pressed="true">F1</button><button type="button" data-m="accuracy" aria-pressed="false">Accuracy</button><button type="button" data-m="auc" aria-pressed="false">AUC</button></div></div><svg id="expChart" viewBox="0 0 760 300" role="img" aria-label="Metric by experiment"></svg><div class="scroll"><table class="tbl" id="expTbl"></table></div></div>
+  <div class="grid2">
+    <div class="panel" style="display:grid;gap:8px"><h3>Heterogeneity sweep</h3><svg id="alphaChart" viewBox="0 0 440 260" role="img" aria-label="F1 versus data heterogeneity"></svg><div class="cap">Left is extreme skew, right is an even split. FedSynAI helps most under strong skew (α 0.3 to 0.5). At α 0.1 some clients hold almost no high earners and both methods fail.</div></div>
+    <div class="panel" style="display:grid;gap:8px"><h3>Privacy versus accuracy</h3><svg id="dpChart" viewBox="0 0 440 260" role="img" aria-label="AUC and F1 versus privacy budget"></svg><div class="cap">ε is the per-client budget (smaller is stronger). "Full" combines a DP generator, DP-SGD and secure aggregation.</div></div>
+  </div>
+  <div class="grid2">
+    <div class="panel" style="display:grid;gap:8px"><h3>Defence against poisoned clients</h3><svg id="robChart" viewBox="0 0 440 260" role="img" aria-label="Accuracy under attack by aggregation rule"></svg><div class="legend" id="robLegend"></div></div>
+    <div class="panel" style="display:grid;gap:8px"><h3>Scaling the number of clients</h3><svg id="scaleChart" viewBox="0 0 440 260" role="img" aria-label="F1 versus number of clients"></svg><div class="legend" id="scaleLegend"></div><div class="cap">How much FedSynAI gains depends on how the skew falls across clients.</div></div>
+  </div>
+  <div style="display:grid;gap:16px">
+    <div class="panel" style="display:grid;gap:8px;min-width:0"><h3>Three datasets, three domains</h3><div class="scroll"><table class="tbl" id="dsTbl"></table></div><div class="cap">Cells show AUC / F1. DP at ε≈8 is workable on Adult but fails on the two small datasets (a few hundred rows per client): the noise needed swamps the signal.</div></div>
+    <div class="panel" style="display:grid;gap:8px;min-width:0"><h3>Fairness (Adult)</h3><div class="scroll"><table class="tbl" id="fairTbl"></table></div><div class="cap">Gap = difference between groups in positive-prediction rate (parity) and in true-positive rate (equal opportunity). Lower is fairer; federated training does not remove the bias present in the data.</div></div>
+  </div>
+</section>
+
+<section class="blk" id="synthetic">
+  <div><div class="eyebrow">5 · Synthetic data</div><h2>Realistic records that describe no real person</h2></div>
+  <div style="display:grid;gap:16px">
+    <div class="panel" style="display:grid;gap:8px;min-width:0"><h3>Generator comparison</h3><div class="scroll"><table class="tbl" id="synTbl"></table></div><div class="cap">Fidelity: how closely column distributions match. Utility: AUC of a model trained only on synthetic rows and tested on real ones. Leak AUC: membership attack on the synthetic set, 0.5 is safe.</div></div>
+    <div class="panel" style="display:grid;gap:8px;min-width:0"><h3>Samples from the federated generator</h3><div class="scroll"><table class="tbl" id="sampTbl"></table></div></div>
+  </div>
+</section>
+
+<section class="blk" id="model">
+  <div><div class="eyebrow">6 · The deployed model</div><h2>Query the trained network</h2></div>
+  <p class="lede">The weights of the federated model run here in your browser, the same ones the <span class="kbd">/predict</span> endpoint serves. It predicts whether yearly income exceeds $50K from the 1994 US census data. It is a demonstration of the system, not advice about any real person.</p>
+  <div class="grid2">
+    <div class="panel" style="display:grid;gap:12px" id="form"></div>
+    <div class="panel" style="display:grid;gap:12px;align-content:start"><h3>Prediction</h3><div class="stat"><div class="k">Probability income &gt; $50K</div><div class="v" id="pOut">–</div></div><div class="gauge"><div id="pBar" style="width:0%"></div></div><div id="pLabel" class="muted"></div><div class="cap" id="cardInfo"></div></div>
+  </div>
+</section>
+
+<section class="blk" id="deploy">
+  <div><div class="eyebrow">7 · Deployment</div><h2>From four processes to a served model</h2></div>
+  <div class="grid2">
+    <div class="panel" style="display:grid;gap:10px;min-width:0">
+      <svg viewBox="0 0 620 250" role="img" aria-label="Deployment pipeline" style="width:100%"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" style="fill:var(--muted)"/></marker></defs><rect x="8" y="16" width="120" height="64" rx="8" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/><text x="68.0" y="44.0" text-anchor="middle" class="ink lbl" style="font-weight:600">4 clients</text><text x="68.0" y="61.0" text-anchor="middle">private data</text><rect x="176" y="16" width="142" height="64" rx="8" style="fill:var(--surface);stroke:var(--accent);stroke-width:2"/><text x="247.0" y="44.0" text-anchor="middle" class="ink lbl" style="font-weight:600">Flower server</text><text x="247.0" y="61.0" text-anchor="middle">FedAvg · SecAgg · DP</text><rect x="366" y="16" width="110" height="64" rx="8" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/><text x="421.0" y="44.0" text-anchor="middle" class="ink lbl" style="font-weight:600">Global model</text><text x="421.0" y="61.0" text-anchor="middle">+ model card</text><rect x="516" y="16" width="98" height="64" rx="8" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/><text x="565.0" y="44.0" text-anchor="middle" class="ink lbl" style="font-weight:600">FastAPI</text><text x="565.0" y="61.0" text-anchor="middle">in Docker</text><line x1="128" y1="48" x2="176" y2="48" style="stroke:var(--muted)" stroke-width="1.6" marker-end="url(#ah)"/><text x="152.0" y="42.0" text-anchor="middle">gRPC</text><line x1="318" y1="48" x2="366" y2="48" style="stroke:var(--muted)" stroke-width="1.6" marker-end="url(#ah)"/><line x1="476" y1="48" x2="516" y2="48" style="stroke:var(--muted)" stroke-width="1.6" marker-end="url(#ah)"/><rect x="176" y="150" width="142" height="52" rx="8" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/><text x="247.0" y="172.0" text-anchor="middle" class="ink lbl" style="font-weight:600">Federated generator</text><text x="247.0" y="189.0" text-anchor="middle">synthetic pool</text><line x1="247" y1="150" x2="247" y2="80" style="stroke:var(--muted)" stroke-width="1.6" marker-end="url(#ah)"/><rect x="366" y="150" width="110" height="52" rx="8" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/><text x="421.0" y="172.0" text-anchor="middle" class="ink lbl" style="font-weight:600">Dashboard</text><text x="421.0" y="189.0" text-anchor="middle">Streamlit · simulator</text><line x1="421" y1="80" x2="421" y2="150" style="stroke:var(--muted)" stroke-width="1.6" marker-end="url(#ah)"/><rect x="8" y="150" width="120" height="52" rx="8" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/><text x="68.0" y="172.0" text-anchor="middle" class="ink lbl" style="font-weight:600">MLflow</text><text x="68.0" y="189.0" text-anchor="middle">run log</text><line x1="176" y1="176" x2="128" y2="176" style="stroke:var(--muted)" stroke-width="1.6" marker-end="url(#ah)"/><text x="8" y="232">Raw records stay in the first box. Only masked updates travel right.</text></svg>
+    </div>
+    <div class="panel" style="display:grid;gap:10px;min-width:0"><h3>Run it</h3>
+      <pre class="code">pip install -r requirements.txt
+pytest -q                           # unit tests
+python scripts/run_flower.py        # real server + 4 client processes
+python scripts/train_final.py       # export model + card
+uvicorn deploy.api:app --port 8000  # inference API
+streamlit run app.py                # live dashboard
+docker compose up --build           # API + dashboard</pre>
+      <div id="flowerBox" class="cap"></div>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="scope">
+  <div><div class="eyebrow">8 · Scope</div><h2>What is built, and what is not</h2></div>
+  <div class="grid2">
+    <div class="panel" style="display:grid;gap:8px"><h3>Implemented</h3><ul style="margin:0;padding-left:18px;display:grid;gap:4px">
+      <li>FedAvg, FedProx, robust aggregation (median, trimmed mean)</li><li>Secure aggregation with X25519 pairwise masks</li>
+      <li>DP-SGD with per-client privacy accounting, client-level DP</li><li>Federated conditional-VAE generator with optional DP</li>
+      <li>Server-side synthetic calibration against label skew</li><li>Shadow-model membership inference, gradient inversion, poisoning attacks</li>
+      <li>Fairness, heterogeneity and scalability studies on three datasets</li><li>Flower client/server run, FastAPI service, Docker, CI, tests</li></ul></div>
+    <div class="panel" style="display:grid;gap:8px"><h3>Known limits</h3><ul style="margin:0;padding-left:18px;display:grid;gap:4px">
+      <li>Clients are simulated on one machine with public datasets</li><li>Secure aggregation assumes no client drops out mid-round</li>
+      <li>Robust aggregation cannot be combined with secure aggregation</li><li>The synthetic pool uses the global class rate as a public statistic</li>
+      <li>CTAB-GAN+ was replaced by the federated VAE; a federated GAN is future work</li><li>Differential privacy is per-client and record-level; cross-silo only</li></ul></div>
+  </div>
+</section>
+</div>
+<script>
+(function(){
+'use strict';
+var D=null, $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var NS='http://www.w3.org/2000/svg';
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function f2(x){return x==null?'–':Number(x).toFixed(2)} function f3(x){return x==null?'–':Number(x).toFixed(3)}
+function pm(o,d){d=d||3;return o?(o.m.toFixed(d)+(o.n>1?' ± '+o.s.toFixed(d):'')):'–'}
+function nice(lo,hi,n){var span=hi-lo,step=Math.pow(10,Math.floor(Math.log10(span/n))),e=span/n/step;step*=e>5?5:e>2?2:1;var a=Math.ceil(lo/step)*step,t=[];for(var v=a;v<=hi+1e-9;v+=step)t.push(+v.toFixed(6));return t}
+
+/* ---------- tiny SVG chart helpers (colours come from CSS tokens, so both themes work) ---------- */
+function frame(W,H,m,y0,y1,yticks,fmt,ylab){
+  var s='',ih=H-m.t-m.b;
+  yticks.forEach(function(v){var y=m.t+ih*(1-(v-y0)/(y1-y0));s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y+'" y2="'+y+'" style="stroke:var(--grid)" />'+'<text x="'+(m.l-6)+'" y="'+(y+4)+'" text-anchor="end">'+fmt(v)+'</text>'});
+  if(ylab)s+='<text x="'+m.l+'" y="'+(m.t-8)+'">'+esc(ylab)+'</text>';
+  return s;
+}
+function barChart(el,o){
+  var W=o.W||760,H=o.H||300,m=o.m||{l:44,r:12,t:22,b:o.bottom||44},iw=W-m.l-m.r,ih=H-m.t-m.b,K=o.series.length,N=o.cats.length;
+  var all=[];o.series.forEach(function(s){s.vals.forEach(function(v){if(v!=null)all.push(v)})});
+  var y0=o.y0!=null?o.y0:Math.floor((Math.min.apply(null,all)-0.05)*10)/10, y1=o.y1!=null?o.y1:Math.min(1,Math.ceil((Math.max.apply(null,all)+0.04)*20)/20);
+  var yt=nice(y0,y1,5), s=frame(W,H,m,y0,y1,yt,o.fmt||f2,o.ylab), gw=iw/N, bw=Math.min(34,(gw*0.78)/K);
+  var Y=function(v){return m.t+ih*(1-(Math.min(Math.max(v,y0),y1)-y0)/(y1-y0))};
+  if(o.ref!=null){s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+Y(o.ref)+'" y2="'+Y(o.ref)+'" style="stroke:var(--muted)" stroke-dasharray="4 4"/><text x="'+(W-m.r)+'" y="'+(Y(o.ref)-5)+'" text-anchor="end">'+esc(o.refLabel||'')+'</text>'}
+  o.cats.forEach(function(c,i){
+    var x0=m.l+gw*i+(gw-bw*K)/2;
+    o.series.forEach(function(se,k){var v=se.vals[i];if(v==null)return;var col=(se.colors&&se.colors[i])||se.color,x=x0+bw*k,y=Y(v);
+      s+='<rect x="'+x+'" y="'+y+'" width="'+(bw-2)+'" height="'+Math.max(1,m.t+ih-y)+'" rx="2" style="fill:'+col+'"><title>'+esc(se.name+' · '+c+': '+(o.fmt||f2)(v))+'</title></rect>';
+      if(se.errs&&se.errs[i]){var e=se.errs[i];s+='<line x1="'+(x+bw/2-1)+'" x2="'+(x+bw/2-1)+'" y1="'+Y(v-e)+'" y2="'+Y(v+e)+'" style="stroke:var(--ink)" stroke-width="1.4"/>'}
+      if(o.labels!==false&&K<=3)s+='<text x="'+(x+bw/2-1)+'" y="'+(y-(se.errs&&se.errs[i]?Y(v)-Y(v+se.errs[i])+4:5))+'" text-anchor="middle" class="ink" style="font-size:10px">'+(o.fmt||f2)(v)+'</text>'});
+    var lines=String(c).split('\n');lines.forEach(function(L,li){s+='<text x="'+(m.l+gw*i+gw/2)+'" y="'+(m.t+ih+16+li*13)+'" text-anchor="middle">'+esc(L)+'</text>'});
+  });
+  el.innerHTML=s;
+}
+function lineChart(el,o){
+  var W=o.W||440,H=o.H||260,m=o.m||{l:44,r:14,t:22,b:36},iw=W-m.l-m.r,ih=H-m.t-m.b,s='';
+  var xs=o.xs,y0=o.y0,y1=o.y1,yt=nice(y0,y1,5);
+  s+=frame(W,H,m,y0,y1,yt,o.fmt||f2,o.ylab);
+  var X=function(i){return xs.length===1?m.l+iw/2:m.l+iw*i/(xs.length-1)}, Y=function(v){return m.t+ih*(1-(Math.min(Math.max(v,y0),y1)-y0)/(y1-y0))};
+  xs.forEach(function(lab,i){s+='<text x="'+X(i)+'" y="'+(m.t+ih+16)+'" text-anchor="middle">'+esc(lab)+'</text>'});
+  if(o.xlab)s+='<text x="'+(m.l+iw)+'" y="'+(H-4)+'" text-anchor="end">'+esc(o.xlab)+'</text>';
+  o.series.forEach(function(se){
+    var pts=[];se.vals.forEach(function(v,i){if(v!=null)pts.push([X(i),Y(v),v,i])});
+    if(!pts.length)return;
+    s+='<polyline fill="none" style="stroke:'+se.color+'" stroke-width="'+(se.w||2.4)+'"'+(se.dash?' stroke-dasharray="'+se.dash+'"':'')+(se.op?' opacity="'+se.op+'"':'')+' points="'+pts.map(function(p){return p[0]+','+p[1]}).join(' ')+'"/>';
+    if(se.dots!==false)pts.forEach(function(p){s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.4" style="fill:'+se.color+'"><title>'+esc(se.name+' @ '+xs[p[3]]+': '+(o.fmt||f2)(p[2]))+'</title></circle>'});
+  });
+  el.innerHTML=s;
+}
+function legend(el,items){el.innerHTML=items.map(function(i){return '<span><i style="background:'+i[1]+(i[2]?';opacity:.5':'')+'"></i>'+esc(i[0])+'</span>'}).join('')}
+function table(el,head,rows){var numc=head.map(function(h,i){return i>0&&rows.length&&typeof rows[0][i]==='string'&&/^[-+0-9.∞–]/.test(rows[0][i])});el.innerHTML='<thead><tr>'+head.map(function(h,i){return '<th'+(numc[i]?' style="text-align:right"':'')+'>'+h+'</th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td'+(i&&typeof c==='string'&&/^[-+0-9.∞–]/.test(c)?' class="num"':'')+'>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</tbody>'}
+function seg(el,cb){el.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;$$('button',el).forEach(function(x){x.setAttribute('aria-pressed',x===b)});cb(b.dataset)})}
+
+/* ---------- 1. federated training simulator ---------- */
+var SIM={round:0,playing:false,t:0,speed:2,run:null,id:null,els:{}},CLR=['var(--c1)','var(--c2)','var(--c3)','var(--c4)'];
+var POS=[[96,84],[544,84],[96,300],[544,300]],SRV=[320,192];
+function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function scenarioId(){
+  var iid=$('#iid').checked,syn=$('#syn').checked,sec=$('#sec').checked,dp=$('#dp').checked,A=D.main.agg;
+  if(iid)return 'E2';
+  var key=[syn|0,sec|0,dp|0].join(''),map={'000':'E3a','010':'E3c','001':'E4-eps8','011':'E4-eps8','100':'E5c','110':'E6','101':'E5d','111':'FULL'};
+  var id=map[key];return A[id]?id:(A['E3a']?'E3a':Object.keys(A)[0]);
+}
+function buildNet(){
+  var svg=$('#net');svg.innerHTML='';
+  var part=($('#iid').checked?D.main.partition.iid:D.main.partition.noniid);SIM.els.c=[];
+  POS.forEach(function(p,i){el('line',{x1:SRV[0],y1:SRV[1],x2:p[0],y2:p[1],style:'stroke:var(--line)','stroke-width':2},svg)});
+  var gs=el('g',{},svg);el('circle',{cx:SRV[0],cy:SRV[1],r:44,style:'fill:var(--surface-2);stroke:var(--accent)','stroke-width':2},gs);
+  SIM.els.srv=el('circle',{cx:SRV[0],cy:SRV[1],r:44,style:'fill:none;stroke:var(--accent)','stroke-width':3,opacity:0},gs);
+  var t=el('text',{x:SRV[0],y:SRV[1]-4,'text-anchor':'middle',class:'ink lbl',style:'font-weight:600'},gs);t.textContent='Server';
+  SIM.els.srvSub=el('text',{x:SRV[0],y:SRV[1]+12,'text-anchor':'middle'},gs);
+  SIM.els.sees=el('text',{x:SRV[0],y:SRV[1]+68,'text-anchor':'middle'},svg);
+  SIM.els.synB=el('text',{x:SRV[0],y:SRV[1]-58,'text-anchor':'middle',style:'fill:var(--accent)'},svg);
+  part.forEach(function(c,i){
+    var p=POS[i],g=el('g',{},svg),w=148,h=82,x=p[0]-w/2,y=p[1]-h/2;
+    var box=el('rect',{x:x,y:y,width:w,height:h,rx:9,style:'fill:var(--surface);stroke:'+CLR[i],'stroke-width':2},g);
+    var a=el('text',{x:x+10,y:y+19,class:'ink lbl',style:'font-weight:600'},g);a.textContent='Client '+(i+1);
+    var b=el('text',{x:x+w-10,y:y+19,'text-anchor':'end'},g);b.textContent=c.rows.toLocaleString()+' rows';
+    el('rect',{x:x+10,y:y+30,width:w-20,height:10,rx:5,style:'fill:var(--surface-2)'},g);
+    el('rect',{x:x+10,y:y+30,width:Math.max(2,(w-20)*c.positive_rate),height:10,rx:5,style:'fill:'+CLR[i]},g);
+    var d=el('text',{x:x+10,y:y+55},g);d.textContent=(c.positive_rate*100).toFixed(1)+'% high earners';
+    var lock=el('text',{x:x+w-10,y:y+71,'text-anchor':'end',style:'fill:var(--accent)'},g);
+    SIM.els.c[i]={box:box,lock:lock,p:p};
+  });
+  SIM.els.pk=POS.map(function(p,i){return {dn:el('circle',{r:6,cx:SRV[0],cy:SRV[1],opacity:0,style:'fill:var(--accent)'},svg),up:el('circle',{r:6,cx:p[0],cy:p[1],opacity:0,style:'fill:'+CLR[i]},svg)}});
+  decorate();
+}
+function decorate(){
+  var sec=$('#sec').checked&&!$('#iid').checked,syn=$('#syn').checked&&!$('#iid').checked;
+  SIM.els.sees.textContent=sec?'server sees only the sum':'server sees each update';
+  SIM.els.sees.style.fill=sec?'var(--ok)':'var(--muted)';
+  SIM.els.synB.textContent=syn?'+ synthetic calibration':'';
+  SIM.els.c.forEach(function(c){c.lock.textContent=sec?'🔒 masked':''});
+  SIM.els.srvSub.textContent='model v'+SIM.round;
+}
+function lerp(a,b,t){return a+(b-a)*t}
+function frameSim(ts){
+  if(!SIM.last)SIM.last=ts;var dt=Math.min(0.05,(ts-SIM.last)/1000);SIM.last=ts;
+  if(SIM.playing){SIM.t+=dt*SIM.speed;
+    if(SIM.t>=2.4){SIM.t=0;SIM.round++;statsUpdate();if(SIM.round>=SIM.rounds){SIM.playing=false;$('#play').textContent='Replay';SIM.round=SIM.rounds}}}
+  drawPackets();requestAnimationFrame(frameSim);
+}
+function drawPackets(){
+  if(!SIM.els.pk)return;var t=SIM.playing?SIM.t:-1,sec=$('#sec').checked&&!$('#iid').checked,dp=$('#dp').checked&&!$('#iid').checked;
+  SIM.els.pk.forEach(function(pk,i){
+    var p=POS[i],dn=t>=0&&t<0.55,tr=t>=0.55&&t<1.45,up=t>=1.45&&t<2.0,ag=t>=2.0;
+    pk.dn.setAttribute('opacity',dn?1:0);if(dn){var u=t/0.55;pk.dn.setAttribute('cx',lerp(SRV[0],p[0],u));pk.dn.setAttribute('cy',lerp(SRV[1],p[1],u))}
+    pk.up.setAttribute('opacity',up?1:0);
+    if(up){var v=(t-1.45)/0.55,jx=dp?(Math.random()-.5)*10:0,jy=dp?(Math.random()-.5)*10:0;pk.up.setAttribute('cx',lerp(p[0],SRV[0],v)+jx);pk.up.setAttribute('cy',lerp(p[1],SRV[1],v)+jy);
+      pk.up.style.fill=sec?'var(--muted)':CLR[i];pk.up.setAttribute('r',sec?7:6);pk.up.style.stroke=sec?'var(--ink)':'none';pk.up.setAttribute('stroke-dasharray',sec?'2 2':'0')}
+    var c=SIM.els.c[i];c.box.setAttribute('stroke-width',tr?4:2);
+  });
+  SIM.els.srv.setAttribute('opacity',t>=2.0?0.9:0);
+}
+function simChart(){
+  var run=SIM.run,H=run.history||[],R=H.length,A=D.main.agg,E1=A['E1'],E3=A['E3a'];
+  var xs=H.map(function(h){return String(h.round)}),full=H.map(function(h){return h.f1}),cur=H.map(function(h,i){return i<SIM.round?h.f1:null});
+  var ser=[];
+  if(E3&&SIM.id!=='E3a'&&E3.history)ser.push({name:'FedAvg, skewed clients',color:'var(--amber)',vals:E3.history.map(function(h,i){return i<SIM.round?h.f1:null}),dash:'5 4',w:1.8,dots:false});
+  if(E1&&E1.f1)ser.push({name:'Centralized reference',color:'var(--ok)',vals:xs.map(function(){return E1.f1.m}),dash:'2 4',w:1.6,dots:false});
+  ser.push({name:'Selected setup (full run)',color:'var(--accent)',vals:full,op:.28,w:1.6,dots:false});
+  ser.push({name:'Selected setup',color:'var(--accent)',vals:cur,w:3});
+  var allv=full.concat(E3&&E3.history?E3.history.map(function(h){return h.f1}):[]).concat(E1&&E1.f1?[E1.f1.m]:[]);var lo=Math.min.apply(null,allv)-0.05,hi=Math.max.apply(null,allv);
+  lineChart($('#simChart'),{W:760,H:250,m:{l:46,r:16,t:22,b:34},xs:xs,series:ser,y0:Math.max(0,Math.floor(lo*20)/20),y1:Math.min(1,Math.ceil((hi+0.04)*20)/20),xlab:'round',ylab:'F1'});
+  legend($('#simLegend'),[['Selected setup','var(--accent)'],['FedAvg, skewed clients','var(--amber)'],['Centralized reference','var(--ok)']]);
+}
+function statsUpdate(){
+  var H=SIM.run.history||[],h=SIM.round>0?H[Math.min(SIM.round,H.length)-1]:null;
+  $('#sRound').textContent=SIM.round;$('#sRoundOf').textContent='of '+SIM.rounds;
+  $('#sF1').textContent=h?f3(h.f1):'–';$('#sAuc').textContent=h?f3(h.auc):'–';
+  var A=D.main.agg,e1=A['E1'];$('#sF1d').textContent=e1?'centralized '+f3(e1.f1.m):'';$('#sAucd').textContent=e1?'centralized '+f3(e1.auc.m):'';
+  decorate();simChart();
+}
+function setScenario(){
+  SIM.playing=false;$('#play').textContent='Play';SIM.round=0;SIM.t=0;
+  var iid=$('#iid').checked;
+  $('#tgSyn').classList.toggle('off',iid);$('#tgSec').classList.toggle('off',iid);$('#tgDp').classList.toggle('off',iid);
+  ['syn','sec','dp'].forEach(function(k){$('#'+k).disabled=iid;$('#tg'+k[0].toUpperCase()+k.slice(1)).classList.toggle('on',!iid&&$('#'+k).checked)});
+  $('#tgIid').classList.toggle('on',iid);
+  SIM.id=scenarioId();SIM.run=D.main.agg[SIM.id];SIM.rounds=(SIM.run.history||[]).length;
+  buildNet();
+  var r=SIM.run,eps=r.epsilon_total||r.epsilon,epsT='∞',epsD='no formal guarantee';
+  if(!iid&&$('#dp').checked){if(eps){epsT=eps.m.toFixed(1);epsD=r.epsilon_total?'DP generator + DP-SGD':'DP-SGD per client'}else{var mm=/eps=([\d.]+)/.exec(r.desc||'');if(mm){epsT=(+mm[1]).toFixed(1);epsD='generator only'}}}
+  $('#sEps').textContent=epsT;$('#sEpsd').textContent=epsD;
+  var sec=!iid&&$('#sec').checked,dp=!iid&&$('#dp').checked,syn=!iid&&$('#syn').checked;
+  $('#guarantees').innerHTML='<span class="chip good">raw records never leave clients</span><span class="chip '+(sec?'good':'bad')+'">'+(sec?'server sees only the sum':'server sees every update')+'</span><span class="chip '+(dp?'good':'warn')+'">'+(dp?'differential privacy on':'no formal privacy bound')+'</span>'+(syn?'<span class="chip good">label skew repaired with synthetic data</span>':'')+'<span class="chip">run: '+esc(SIM.id)+' · '+esc(r.desc)+'</span>';
+  statsUpdate();
+}
+
+/* ---------- 2. secure aggregation toy ---------- */
+var M32=4294967296n,SC=10000;
+function rnd32(){var a=new Uint32Array(1);(self.crypto||window.msCrypto).getRandomValues(a);return BigInt(a[0])}
+var SA=null;
+function saGen(){
+  var K=4,Dm=4,ups=[],i,j,d;
+  for(i=0;i<K;i++){var u=[];for(d=0;d<Dm;d++)u.push(Math.round((Math.random()-.5)*1600)/10000);ups.push(u)}
+  var mk={};for(i=0;i<K;i++)for(j=i+1;j<K;j++){mk[i+'-'+j]=[];for(d=0;d<Dm;d++)mk[i+'-'+j].push(rnd32())}
+  var enc=ups.map(function(u){return u.map(function(x){return ((BigInt(Math.round(x*SC))%M32)+M32)%M32})});
+  var masked=enc.map(function(e,a){return e.map(function(v,d){var s=v;for(var b=0;b<K;b++){if(b===a)continue;s+=a<b?mk[a+'-'+b][d]:-mk[b+'-'+a][d]}return ((s%M32)+M32)%M32})});
+  SA={K:K,Dm:Dm,ups:ups,masked:masked,drop:false};saDraw();
+}
+function dec(v){var s=v>M32/2n?v-M32:v;return Number(s)/SC}
+function saDraw(){
+  var rows=[],K=SA.K,Dm=SA.Dm,sumM=new Array(Dm).fill(0n),tru=new Array(Dm).fill(0);
+  for(var i=0;i<K;i++){
+    var keep=!(SA.drop&&i===2);
+    rows.push(['<b style="color:'+CLR[i]+'">Client '+(i+1)+'</b>'+(keep?'':' <span class="bad">(dropped)</span>'),'<span class="vec">['+SA.ups[i].map(function(x){return (x>=0?'+':'')+x.toFixed(4)}).join(', ')+']</span>','<span class="vec">['+SA.masked[i].map(function(v){return v.toString()}).join(', ')+']</span>']);
+    SA.ups[i].forEach(function(x,d){tru[d]+=x});if(keep)SA.masked[i].forEach(function(v,d){sumM[d]+=v})
+  }
+  sumM=sumM.map(function(v){return ((v%M32)+M32)%M32});
+  var got=sumM.map(dec),err=Math.max.apply(null,got.map(function(g,d){return Math.abs(g-tru[d])}));
+  table($('#saTbl'),['Client','True update (private)','What the server receives (masked)'],rows);
+  $('#saOut').innerHTML='<b>Server computes the sum:</b> <span class="vec">['+got.map(function(x){return (x>=0?'+':'')+x.toFixed(4)}).join(', ')+']</span> &nbsp; <b>True sum:</b> <span class="vec">['+tru.map(function(x){return (x>=0?'+':'')+x.toFixed(4)}).join(', ')+']</span><br>'+(err<1e-3?'<span class="ok">Match: largest error '+err.toFixed(4)+'. Individual updates stayed hidden.</span>':'<span class="bad">Mismatch (error '+err.toFixed(2)+'): the missing client’s masks no longer cancel. The full protocol recovers from this with secret sharing; this build assumes no one drops mid-round.</span>');
+}
+
+/* ---------- 3. attack lab ---------- */
+function giRender(){
+  var P=D.privacy;if(!P||!P.gi){$('#attacks').hidden=true;return}
+  var gi=P.gi,ex=gi.examples&&gi.examples[0];
+  if(ex){
+    var names=gi.feature_names,groups=gi.cat_groups,attrs=[];
+    names.forEach(function(n,i){if(/^(num|logn)__/.test(n))attrs.push({k:n.replace(/^[a-z]+__/,''),num:true,i:i})});
+    groups.forEach(function(g){var nm=names[g[0]].replace(/^cat__/,''),a=nm.slice(0,nm.indexOf('_'));attrs.push({k:a,num:false,g:g})});
+    var order=['age','hours-per-week','educational-num','occupation','marital-status','relationship','workclass','gender','race','education'];
+    attrs=attrs.filter(function(a){return order.indexOf(a.k)>=0}).sort(function(a,b){return order.indexOf(a.k)-order.indexOf(b.k)});
+    var val=function(vec,a){if(a.num)return vec[a.i];var b=0;for(var j=a.g[0];j<a.g[1];j++)if(vec[j]>vec[a.g[0]+b])b=j-a.g[0];return names[a.g[0]+b].replace(/^cat__[^_]*_/,'')};
+    var vs=['true','none','secure_agg','dp_noise'],hits={none:0,secure_agg:0,dp_noise:0},rows=[];
+    attrs.forEach(function(a){
+      var t=val(ex.true,a),r=[a.k.replace('-',' ')+(a.num?' (z-score)':'')];
+      r.push(a.num?(t>=0?'+':'')+t.toFixed(2):esc(t));
+      ['none','secure_agg','dp_noise'].forEach(function(v){var x=val(ex[v],a),ok=a.num?Math.abs(x-t)<0.35:x===t;if(ok)hits[v]++;r.push('<span class="'+(ok?'ok':'bad')+'">'+(ok?'✓ ':'✗ ')+(a.num?((x>=0?'+':'')+x.toFixed(2)):esc(x))+'</span>')});
+      rows.push(r)});
+    rows.push(['<b>Attributes recovered</b>','<b>'+attrs.length+' real</b>','<b>'+hits.none+' / '+attrs.length+'</b>','<b>'+hits.secure_agg+' / '+attrs.length+'</b>','<b>'+hits.dp_noise+' / '+attrs.length+'</b>']);
+    table($('#giTbl'),['Attribute','Real record','Attacker, no defence','With secure aggregation','With DP noise'],rows);
+    $('#giCap').textContent='One victim record, batch of one. Without protection the gradient reveals the record exactly (the first layer’s gradient is the input times a scalar).';
+  }
+  var met='cosine';
+  function chart(){
+    var bs=['1','4','16'],ser=[['none','Gradient exposed','var(--danger)'],['secure_agg','Secure aggregation','var(--c1)'],['dp_noise','DP noise','var(--amber)']];
+    barChart($('#giChart'),{W:420,H:260,m:{l:40,r:10,t:20,b:40},cats:bs.map(function(b){return 'batch '+b}),y0:met==='cosine'?-0.2:0,y1:1,labels:true,fmt:f2,
+      series:ser.map(function(s){return {name:s[1],color:s[2],vals:bs.map(function(b){var d=gi.defences[s[0]][b];return d?d[met]:null})}})});
+    legend($('#giLegend'),[['Gradient exposed','var(--danger)'],['Secure aggregation','var(--c1)'],['DP noise','var(--amber)']]);
+  }
+  chart();seg($('#giSeg'),function(d){met=d.m;chart()});
+  var ml=P.mia||[];
+  var cols=ml.map(function(m){return m.auc>0.55?'var(--danger)':'var(--ok)'});
+  barChart($('#miaChart'),{W:520,H:260,m:{l:44,r:12,t:20,b:62},cats:ml.map(function(m){return m.model.replace('Local-only (one client, 60 epochs)','Local-only\n(one client)').replace('FedAvg + DP-SGD (eps=','DP-SGD\n(ε=').replace('FedAvg (no privacy)','FedAvg\n(no DP)')}),y0:0.4,y1:0.7,ref:0.5,refLabel:'guessing',
+    series:[{name:'Attack AUC',color:'var(--ok)',colors:cols,vals:ml.map(function(m){return m.auc})}]});
+}
+
+/* ---------- 4. results ---------- */
+var LBL={'E1':'Central','E2':'FedAvg\nIID','E3a':'FedAvg\nskewed','E3b':'FedProx','E5a':'Client\naug.','E5b':'Server\ncalib.','E5c':'Calib.\n+uniform','E6':'+Secure\nagg.','E4-eps8':'DP-SGD\nε=8','E5d':'DP gen.','FULL':'FedSynAI\nfull'};
+var ORD=['E1','E2','E3a','E3b','E5a','E5b','E5c','E6','E4-eps8','E5d','FULL'];
+function groupColor(id){return id==='E1'?'var(--ok)':id==='E2'?'var(--c1)':/^E3/.test(id)?'var(--amber)':id==='FULL'?'var(--accent)':id.indexOf('E4')===0||id==='E5d'?'var(--c3)':'var(--c4)'}
+function results(){
+  var A=D.main.agg,ids=ORD.filter(function(i){return A[i]});
+  var card=function(id,t){var a=A[id];return a?'<div class="stat"><div class="k">'+t+'</div><div class="v">'+f3(a.f1.m)+'</div><div class="d">acc '+f3(a.accuracy.m)+' · AUC '+f3(a.auc.m)+'</div></div>':''};
+  $('#headline').innerHTML=card('E1','Centralized F1 (upper bound)')+card('E3a','FedAvg, skewed clients')+card('E5c','FedSynAI calibrated')+(A['FULL']?'<div class="stat"><div class="k">Full stack, ε≈'+(A['FULL'].epsilon_total?A['FULL'].epsilon_total.m.toFixed(0):'8')+' (1 seed)</div><div class="v">'+f3(A['FULL'].f1.m)+'</div><div class="d">acc '+f3(A['FULL'].accuracy.m)+' · AUC '+f3(A['FULL'].auc.m)+'</div></div>':'');
+  var met='f1';
+  function exp(){barChart($('#expChart'),{W:760,H:300,bottom:46,cats:ids.map(function(i){return LBL[i]}),series:[{name:met,color:'var(--accent)',colors:ids.map(groupColor),vals:ids.map(function(i){return A[i][met].m}),errs:ids.map(function(i){return A[i][met].s})}],fmt:f3})}
+  exp();seg($('#metSeg'),function(d){met=d.m;exp()});
+  table($('#expTbl'),['Run','Description','Acc.','F1','AUC','ε','Comm. MB','Seeds'],ids.map(function(i){var a=A[i],e=a.epsilon_total||a.epsilon;return ['<b>'+esc(i)+'</b>',esc(a.desc),pm(a.accuracy),pm(a.f1),pm(a.auc),e?e.m.toFixed(1):'∞',a.comm_mb?a.comm_mb.m.toFixed(1):'–',a.n]}));
+  // alpha
+  if(D.alpha){var ord=['0.1','0.3','0.5','1.0','5.0','IID'],al=ord.map(function(k){return D.alpha.filter(function(x){return String(x.alpha)===k||(k==='IID'&&x.alpha==='IID')})[0]});
+    lineChart($('#alphaChart'),{xs:ord.map(function(k){return k==='IID'?'IID':'α '+k}),y0:0.2,y1:0.8,ylab:'F1',series:[{name:'FedAvg',color:'var(--amber)',vals:al.map(function(a){return a&&a.FedAvg?a.FedAvg.f1:null})},{name:'FedSynAI',color:'var(--accent)',vals:al.map(function(a){return a&&a.FedSynAI?a.FedSynAI.f1:null})}]})}
+  else $('#alphaChart').closest('.panel').hidden=true;
+  // dp
+  var dpIds=['E4-eps1','E4-eps3','E4-eps8','E3a','FULL'].filter(function(i){return A[i]}),dpl={'E4-eps1':'ε = 1','E4-eps3':'ε = 3','E4-eps8':'ε = 8','E3a':'no DP','FULL':'Full\n(ε≈8)'};
+  barChart($('#dpChart'),{W:440,H:260,m:{l:40,r:10,t:20,b:44},cats:dpIds.map(function(i){return dpl[i]}),y0:0.3,y1:1,fmt:f2,series:[{name:'AUC',color:'var(--c1)',vals:dpIds.map(function(i){return A[i].auc.m})},{name:'F1',color:'var(--amber)',vals:dpIds.map(function(i){return A[i].f1.m})}]});
+  // robust
+  if(D.robust){var sc=['no attack','2/10 label-flip','2/10 sign-flip x5'],ag=[['fedavg','FedAvg','var(--danger)'],['median','Median','var(--c1)'],['trimmed','Trimmed mean','var(--ok)']];
+    barChart($('#robChart'),{W:440,H:260,m:{l:40,r:10,t:20,b:44},cats:['no attack','2 label-flip','2 sign-flip\n(×5)'],y0:0.3,y1:0.9,series:ag.map(function(a){return {name:a[1],color:a[2],vals:sc.map(function(s){var r=D.robust.filter(function(x){return x.scenario===s&&x.aggregator===a[0]})[0];return r?r.accuracy:null})}})});
+    legend($('#robLegend'),ag.map(function(a){return [a[1],a[2]]}))}
+  else $('#robChart').closest('.panel').hidden=true;
+  // scale
+  if(D.scale){var Ks=[4,8,12],pick=function(id,sp){return Ks.map(function(k){var r=D.scale.filter(function(x){return x.id===id&&x.split===sp&&x.clients===k})[0];return r?r.f1:null})};
+    lineChart($('#scaleChart'),{xs:Ks.map(String),xlab:'clients',y0:0.2,y1:0.8,ylab:'F1',series:[{name:'FedAvg IID',color:'var(--c1)',vals:pick('FedAvg','IID'),dash:'4 4'},{name:'FedAvg skewed',color:'var(--amber)',vals:pick('FedAvg','non-IID')},{name:'FedSynAI skewed',color:'var(--accent)',vals:pick('FedSynAI','non-IID')}]});
+    legend($('#scaleLegend'),[['FedAvg IID','var(--c1)'],['FedAvg skewed','var(--amber)'],['FedSynAI skewed','var(--accent)']])}
+  else $('#scaleChart').closest('.panel').hidden=true;
+  // datasets
+  var dsr=[['Adult income (finance)',D.main]];if(D.datasets){dsr.push(['Credit default (banking)',D.datasets.credit]);dsr.push(['Diabetes (healthcare)',D.datasets.diabetes])}
+  table($('#dsTbl'),['Dataset','Central','FedAvg IID','FedAvg skewed','FedSynAI','DP-SGD ε=8','Full stack ε≈8'],dsr.filter(function(r){return r[1]}).map(function(r){var a=r[1].agg,c=function(i){return a[i]?f3(a[i].auc.m)+' <span class="muted">/ '+f2(a[i].f1.m)+'</span>':'–'};return [r[0],c('E1'),c('E2'),c('E3a'),c('E5c'),c('E4-eps8'),c('FULL')]}));
+  $('#dsTbl').insertAdjacentHTML('afterend','');
+  // fairness
+  var fr=['E1','E2','E3a','E5c'].filter(function(i){return A[i]&&A[i].fairness});
+  table($('#fairTbl'),['Run','Gender parity gap','Gender opp. gap','Race parity gap','Race opp. gap'],fr.map(function(i){var f=A[i].fairness;return ['<b>'+i+'</b> · '+esc(A[i].desc.split(':')[0].split(',')[0]),f2(f.gender&&f.gender.dp_gap),f2(f.gender&&f.gender.eo_gap),f2(f.race&&f.race.dp_gap),f2(f.race&&f.race.eo_gap)]}));
+}
+
+/* ---------- 5. synthetic ---------- */
+function synthetic(){
+  var P=D.privacy;if(!P||!P.synthetic){$('#synthetic').hidden=true;return}
+  var rows=P.synthetic.map(function(s){return ['<b>'+esc(s.generator)+'</b><div class="cap">'+esc(s.note||'')+'</div>',f3(s.fidelity),f3(s.tstr_auc),f3(s.dcr_mia_auc)]});
+  rows.push(['<b>Real data</b> (reference)','1.000',f3(P.real_reference_auc),'–']);
+  table($('#synTbl'),['Generator','Fidelity','Utility AUC','Leak AUC'],rows);
+  var S=P.sample_records||[],cols=['age','workclass','education','occupation','hours-per-week','gender','income'];
+  table($('#sampTbl'),cols.map(function(c){return c.replace('-per-week','/wk')}),S.slice(0,8).map(function(r){return cols.map(function(c){var v=r[c];return typeof v==='number'?String(Math.round(v)):esc(v)})}));
+}
+
+/* ---------- 6. deployed model, in the browser ---------- */
+var EDU={'Preschool':1,'1st-4th':2,'5th-6th':3,'7th-8th':4,'9th':5,'10th':6,'11th':7,'12th':8,'HS-grad':9,'Some-college':10,'Assoc-voc':11,'Assoc-acdm':12,'Bachelors':13,'Masters':14,'Prof-school':15,'Doctorate':16};
+function modelUI(){
+  var M=D.model;if(!M){$('#model').hidden=true;return}
+  var cat={};M.cat.cols.forEach(function(c,i){cat[c]=M.cat.cats[i]});
+  var def={age:39,hours:40,gain:0,edu:'Bachelors',workclass:'Private',occ:'Prof-specialty','marital-status':'Married-civ-spouse',relationship:'Husband',gender:'Male',race:'White'};
+  function sel(id,label,opts,v){return '<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'">'+opts.map(function(o){return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select></div>'}
+  $('#form').innerHTML='<h3>Person</h3><div class="grid2" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="field"><label for="fAge">Age: <b id="vAge"></b></label><input id="fAge" type="range" min="17" max="90" value="'+def.age+'"></div><div class="field"><label for="fHrs">Hours per week: <b id="vHrs"></b></label><input id="fHrs" type="range" min="1" max="99" value="'+def.hours+'"></div>'
+    +sel('fEdu','Education',Object.keys(EDU),def.edu)+'<div class="field"><label for="fGain">Capital gain (USD)</label><input id="fGain" type="number" min="0" max="99999" value="0"></div>'
+    +sel('fOcc','Occupation',cat['occupation'],def.occ)+sel('fWc','Work class',cat['workclass'],def.workclass)+sel('fMar','Marital status',cat['marital-status'],def['marital-status'])+sel('fRel','Relationship',cat['relationship'],def.relationship)
+    +sel('fGen','Gender',cat['gender'],def.gender)+sel('fRace','Race',cat['race'],def.race)+'</div>';
+  function pred(){
+    var v={age:+$('#fAge').value,'educational-num':EDU[$('#fEdu').value],'hours-per-week':+$('#fHrs').value,'capital-gain':+$('#fGain').value||0,'capital-loss':0};
+    $('#vAge').textContent=v.age;$('#vHrs').textContent=v['hours-per-week'];
+    var x=[];M.plain.cols.forEach(function(c,i){x.push((v[c]-M.plain.mean[i])/M.plain.scale[i])});
+    M.log.cols.forEach(function(c,i){x.push((Math.log(1+Math.max(0,v[c]))-M.log.mean[i])/M.log.scale[i])});
+    var pick={'workclass':$('#fWc').value,'education':$('#fEdu').value,'marital-status':$('#fMar').value,'occupation':$('#fOcc').value,'relationship':$('#fRel').value,'race':$('#fRace').value,'gender':$('#fGen').value,'native-country':'United-States'};
+    M.cat.cols.forEach(function(c,i){M.cat.cats[i].forEach(function(k){x.push(k===pick[c]?1:0)})});
+    var h=x;M.layers.forEach(function(L,li){var o=[];for(var r=0;r<L.b.length;r++){var s=L.b[r],w=L.W[r];for(var j=0;j<h.length;j++)s+=w[j]*h[j];o.push(li<M.layers.length-1?Math.max(0,s):s)}h=o});
+    var p=1/(1+Math.exp(-h[0]));$('#pOut').textContent=(p*100).toFixed(1)+'%';$('#pBar').style.width=(p*100)+'%';
+    $('#pLabel').innerHTML='Prediction: <b>'+(p>=0.5?'above $50K':'$50K or below')+'</b>';
+  }
+  $$('#form input,#form select').forEach(function(e){e.addEventListener('input',pred)});pred();
+  var c=D.card;if(c)$('#cardInfo').textContent='Model '+c.version+' · test accuracy '+f3(c.metrics_test.accuracy)+', AUC '+f3(c.metrics_test.auc)+'. '+c.intended_use;
+}
+function deploy(){
+  var F=D.flower;if(F&&F.history&&F.history.length){var l=F.history[F.history.length-1];$('#flowerBox').innerHTML='<b>Flower run</b> (real gRPC server and '+F.clients+' client processes, '+F.rounds+' rounds, '+Math.round(F.seconds)+' s): accuracy '+f3(l.accuracy)+', AUC '+f3(l.auc)+'.'}
+  else $('#flowerBox').textContent='Flower run results appear here once scripts/run_flower.py has been executed.';
+}
+
+/* ---------- boot ---------- */
+function init(){
+  if(!D.main){$('#loadErr').hidden=false;$('#loadErr').textContent='Results are not available yet.';return}
+  ['iid','syn','sec','dp'].forEach(function(k){$('#'+k).addEventListener('change',setScenario)});
+  $('#play').addEventListener('click',function(){if(SIM.round>=SIM.rounds){SIM.round=0;statsUpdate()}SIM.playing=!SIM.playing;$('#play').textContent=SIM.playing?'Pause':'Play'});
+  $('#reset').addEventListener('click',setScenario);
+  seg($('.seg[aria-label=Speed]'),function(d){SIM.speed=+d.sp});
+  setScenario();requestAnimationFrame(frameSim);
+  $('#saGo').addEventListener('click',saGen);$('#saDrop').addEventListener('click',function(){if(SA){SA.drop=!SA.drop;$('#saDrop').textContent=SA.drop?'Restore client 3':'Drop client 3 after masking';saDraw()}});saGen();
+  giRender();results();synthetic();modelUI();deploy();
+  $('#themeBtn').addEventListener('click',function(){var r=document.documentElement,dark=r.getAttribute('data-theme')?r.getAttribute('data-theme')==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.setAttribute('data-theme',dark?'light':'dark')});
+}
+fetch('data.json').then(function(r){return r.json()}).then(function(j){D=j;init()}).catch(function(e){var b=$('#loadErr');b.hidden=false;b.textContent='Could not load data.json ('+e.message+').'});
+})();
+</script>

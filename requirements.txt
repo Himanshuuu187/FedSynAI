@@ -1,0 +1,17 @@
+torch
+numpy
+pandas
+scikit-learn
+scipy
+cryptography
+opacus
+ctgan
+streamlit
+fastapi
+uvicorn
+httpx
+flwr
+mlflow
+joblib
+matplotlib
+pytest

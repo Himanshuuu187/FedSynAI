@@ -1,0 +1,19 @@
+[main] seed 0
+[main] seed 0 done in 677s
+[main] seed 1
+[main] seed 1 done in 185s
+stage main finished in 863s
+[alpha] seed 0 alpha 0.1
+[alpha] seed 0 alpha 0.3
+[alpha] seed 0 alpha 0.5
+[alpha] seed 0 alpha 1.0
+[alpha] seed 0 alpha 5.0
+[alpha] seed 0 alpha None
+stage alpha finished in 324s
+[scale] K=4 alpha=None
+[scale] K=4 alpha=0.5
+[scale] K=8 alpha=None
+[scale] K=8 alpha=0.5
+[scale] K=12 alpha=None
+[scale] K=12 alpha=0.5
+stage scale finished in 257s
